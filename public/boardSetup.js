@@ -129,6 +129,19 @@ window.movePieceDOM = (pieceState, targetCellIndex, isFinalDestination = true) =
 
     // Find or create target holder
     let targetHolder = targetCell.querySelector('.holder');
+    
+    // Special handling for yard pieces - try to find the correct yard holder
+    if (pieceState.inYard || pieceState.isHome === false) {
+        const pieceColor = pieceState.color;
+        const pieceIndex = parseInt(pieceState.id.split('-')[2]) - 1; // Extract index from piece ID
+        const correctYardHolder = targetCell.querySelector(`.yard-holder.${pieceColor}[data-holder-id="${pieceColor}-holder-${pieceIndex + 1}"]`);
+        
+        if (correctYardHolder) {
+            targetHolder = correctYardHolder;
+        }
+    }
+    
+    // If no holder found, create a temp holder
     if (!targetHolder) {
         targetHolder = document.createElement('div');
         targetHolder.className = 'holder temp-holder';

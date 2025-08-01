@@ -163,8 +163,42 @@ window.handlePieceCapture = (movingPiece, targetCellIndex, rolledNumber, callbac
             animationsCompleted++;
             if (animationsCompleted === totalAnimations) {
                 console.log('🎯 All captured pieces animated back to yard.');
+                // Fix any pieces that might be in wrong holders
+                if (typeof window.fixYardPiecePositions === 'function') {
+                    window.fixYardPiecePositions();
+                }
                 callback(true); // Indicate that capture occurred
             }
         });
+    });
+};
+
+/**
+ * Fixes pieces that are in wrong holders (temp-holders instead of yard-holders)
+ * This should be called after capture animations complete
+ */
+window.fixYardPiecePositions = () => {
+    console.log('🔧 Fixing yard piece positions...');
+    
+    // Check all pieces that should be in yard
+    window.playerPieces.flat().forEach(piece => {
+        if (piece.inYard && piece.domElement) {
+            const pieceColor = piece.color;
+            const pieceIndex = parseInt(piece.id.split('-')[2]) - 1;
+            const yardCoords = window.ludoYardPositions[pieceColor][pieceIndex];
+            const yardIndex = window.getIndex(yardCoords[0], yardCoords[1]);
+            const parentCell = window.cells[yardIndex];
+            
+            // Check if piece is in the correct yard holder
+            const correctHolder = parentCell.querySelector(`.yard-holder.${pieceColor}[data-holder-id="${pieceColor}-holder-${pieceIndex + 1}"]`);
+            const currentHolder = piece.domElement.parentElement;
+            const isInWrongHolder = currentHolder && !currentHolder.classList.contains('yard-holder');
+            
+            if (isInWrongHolder && correctHolder) {
+                console.log(`🔧 Moving piece ${piece.id} to correct yard holder`);
+                correctHolder.appendChild(piece.domElement);
+                piece.currentPos = yardIndex;
+            }
+        }
     });
 };

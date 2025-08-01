@@ -250,6 +250,11 @@
                     showSuccess('Game started! Redirecting to game page...');
                     console.log('Redirecting to game page in 2 seconds...');
 
+                    // Fix any yard piece positions before redirecting
+                    if (typeof window.fixYardPiecePositions === 'function') {
+                        window.fixYardPiecePositions();
+                    }
+
                     setTimeout(() => {
                         window.location.href = 'ludo-online.html';
                     }, 2000);

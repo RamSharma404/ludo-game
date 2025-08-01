@@ -28,6 +28,11 @@ window.onlineGameManager = (() => {
             // Initialize the game UI
             updateGameUI();
             
+            // Fix any yard piece positions after initialization
+            if (typeof window.fixYardPiecePositions === 'function') {
+                window.fixYardPiecePositions();
+            }
+            
             console.log('Online game manager initialized successfully');
         } catch (error) {
             console.error('Failed to initialize game manager:', error);
@@ -898,6 +903,11 @@ window.onlineGameManager = (() => {
                     piece.inYard = true;
                     piece.currentPathStep = -1;
                     piece.currentPos = yardCellIndex;
+                    
+                    // Fix yard piece positions after animation
+                    if (typeof window.fixYardPiecePositions === 'function') {
+                        window.fixYardPiecePositions();
+                    }
                 });
             } else {
                 console.warn('🎯 animatePieceToYard function not available, skipping capture animation');
