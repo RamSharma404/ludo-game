@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ludo Board with Dice</title>
+    <link rel="stylesheet" href="ludo.css">
+</head>
+<body>
+    <!-- The Ludo game container, now always visible on this page -->
+    <div class="ludo-container" id="game-screen">
+        <div class="ludo-board" id="board"></div>
+
+        <!-- Dice Holders - will be dynamically shown/hidden by gameManager.js -->
+        <div class="dice-holder-container red-dice-holder" id="red-dice-holder">
+            <iframe src="dice.html" class="dice-frame" data-player-color="red"></iframe>
+        </div>
+        <div class="dice-holder-container green-dice-holder" id="green-dice-holder">
+            <iframe src="dice.html" class="dice-frame" data-player-color="green"></iframe>
+        </div>
+        <div class="dice-holder-container yellow-dice-holder" id="yellow-dice-holder">
+            <iframe src="dice.html" class="dice-frame" data-player-color="yellow"></iframe>
+        </div>
+        <div class="dice-holder-container blue-dice-holder" id="blue-dice-holder">
+            <iframe src="dice.html" class="dice-frame" data-player-color="blue"></iframe>
+        </div>
+    </div>
+
+    <script src="boardSetup.js"></script>
+    <script src="pieceMovement.js"></script>
+    <script src="pieceCapture.js"></script>
+    <script src="gameManager.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            let gameConfigString = null;
+            try {
+                // Retrieve game configuration from localStorage (matching index.html)
+                gameConfigString = localStorage.getItem('ludoGameConfig');
+            } catch (e) {
+                console.error('❌ Error accessing localStorage:', e);
+            }
+
+            if (!gameConfigString) {
+                console.error('❌ No game configuration found in localStorage. Redirecting to homepage.');
+                try {
+                    // Redirect back to the homepage if no config is found
+                    window.location.replace('index.html');
+                } catch (e) {
+                    console.error('❌ Failed to redirect to index.html:', e);
+                }
+                return;
+            }
+
+            try {
+                const gameConfig = JSON.parse(gameConfigString);
+                console.log('✅ Loaded Game Config:', gameConfig);
+
+                // Extract active player colors
+                const activePlayerColors = gameConfig.players.map(p => p.color);
+
+                const diceIframes = document.querySelectorAll('.dice-frame');
+                let loadedIframesCount = 0;
+                const totalIframes = diceIframes.length;
+
+                /**
+                 * Initializes the game once all dice iframes have loaded.
+                 */
+                function initializeGameAfterIframes() {
+                    // Initialize the board with only the selected players' pieces
+                    if (typeof window.initializeBoard === 'function') {
+                        window.initializeBoard(gameConfig.players);
+                    } else {
+                        console.error('❌ window.initializeBoard is not defined. Ensure boardSetup.js is loaded and defines it.');
+                    }
+
+                    // Initialize the game manager with the active player colors
+                    if (window.gameManager && typeof window.gameManager.initializeGame === 'function') {
+                        window.gameManager.initializeGame(activePlayerColors);
+                    } else {
+                        console.error('❌ window.gameManager.initializeGame is not defined. Ensure gameManager.js is loaded and defines it.');
+                    }
+                }
+
+                // Add a load event listener to each iframe
+                diceIframes.forEach(iframe => {
+                    iframe.onload = () => {
+                        loadedIframesCount++;
+                        if (loadedIframesCount === totalIframes) {
+                            initializeGameAfterIframes();
+                        }
+                    };
+                    // In case iframe content is already cached and loads instantly,
+                    // check if contentWindow is already available.
+                    if (iframe.contentWindow && iframe.contentWindow.document.readyState === 'complete') {
+                        // Simulate onload if already loaded
+                        iframe.onload();
+                    }
+                });
+
+                // If there are no iframes (e.g., for testing without dice), initialize immediately
+                if (totalIframes === 0) {
+                    initializeGameAfterIframes();
+                }
+
+                // Add offline mode message handler for dice events
+                window.addEventListener('message', (event) => {
+                    if (event.data && event.data.diceClicked) {
+                        // In offline mode, diceClicked is just a notification that user clicked
+                        // The actual roll number will come after animation completes
+                        console.log('🎲 Dice clicked in offline mode - waiting for animation to complete...');
+                    } else if (event.data && typeof event.data.rolledNumber === 'number') {
+                        // This is handled by boardSetup.js, but we can add additional logging
+                        console.log('🎲 Dice roll completed in offline mode:', event.data.rolledNumber);
+                    }
+                });
+            } catch (error) {
+                console.error('❌ Error parsing game config:', error);
+                alert('Error loading game configuration. Please try again.');
+                window.location.replace('index.html');
+            }
+        });
+    </script>
+</body>
+</html>

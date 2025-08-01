@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Ludo Game</title>
+    <link rel="stylesheet" href="ludo.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #f0f0f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .connection-status {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .connection-status.connected {
+            background-color: #dff0d8;
+            color: #3c763d;
+            border: 1px solid #d6e9c6;
+        }
+
+        .connection-status.disconnected {
+            background-color: #f2dede;
+            color: #a94442;
+            border: 1px solid #ebccd1;
+        }
+
+        .connection-status.connecting {
+            background-color: #fcf8e3;
+            color: #8a6d3b;
+            border: 1px solid #faebcc;
+        }
+
+        .turn-indicator {
+            padding: 10px 20px;
+            background: #fff;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .error-message {
+            padding: 10px;
+            margin: 10px 0;
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .game-log {
+            width: 100%;
+            max-width: 600px;
+            margin-top: 20px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            padding: 5px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+        }
+        
+        .sound-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            background: #fff;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .sound-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        .sound-button.enabled {
+            border-color: #4CAF50;
+            color: #4CAF50;
+        }
+        
+                .sound-button.disabled {
+            border-color: #f44336;
+            color: #f44336;
+            opacity: 0.7;
+        }
+        
+        .loading {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4CAF50;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Dice holder styles */
+        .dice-holder-container {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2px;
+            box-sizing: border-box;
+            transform: translateY(-5px);
+            transition: opacity 0.3s ease-in-out;
+        }
+
+        .dice-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            pointer-events: none;
+            transform: translate(2px, 4px); /* Start with all dice disabled */
+        }
+        
+        /* Visual indicator for active dice */
+        .dice-holder-container.active {
+            box-shadow: 0 0 10px rgba(255, 255, 0, 0.8);
+            border-width: 3px;
+        }
+
+        .red-dice-holder {
+            top: 20px;
+            left: 204px;
+            background-color: rgba(255, 0, 0, 0.1);
+            border: 1px solid red;
+            z-index: 101;
+        }
+
+        .green-dice-holder {
+            top: 20px;
+            right: 204px;
+            background-color: rgba(0, 128, 0, 0.1);
+            border: 1px solid green;
+            z-index: 102;
+        }
+
+        .yellow-dice-holder {
+            bottom: 20px;
+            right: 204px;
+            background-color: rgba(225, 225, 6, 0.1);
+            border: 1px solid rgb(225, 225, 6);
+            z-index: 103;
+        }
+
+        .blue-dice-holder {
+            bottom: 20px;
+            left: 204px;
+            background-color: rgba(0, 0, 255, 0.1);
+            border: 1px solid blue;
+            z-index: 104;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div id="connection-status" class="connection-status"></div>
+        <div id="error-container"></div>
+        
+        <!-- Sound Toggle Button -->
+        <button id="sound-toggle" class="sound-button enabled" onclick="toggleSound()">
+            🔊 Sound On
+        </button>
+        
+        <div id="current-turn-indicator" class="turn-indicator">Waiting for game to start...</div>
+        
+        <div class="ludo-container" id="game-screen">
+            <div class="ludo-board" id="board"></div>
+
+            <!-- Dice Holders -->
+            <div class="dice-holder-container red-dice-holder" id="red-dice-holder">
+                <iframe src="dice.html" class="dice-frame" data-player-color="red"></iframe>
+            </div>
+            <div class="dice-holder-container green-dice-holder" id="green-dice-holder">
+                <iframe src="dice.html" class="dice-frame" data-player-color="green"></iframe>
+            </div>
+            <div class="dice-holder-container yellow-dice-holder" id="yellow-dice-holder">
+                <iframe src="dice.html" class="dice-frame" data-player-color="yellow"></iframe>
+            </div>
+            <div class="dice-holder-container blue-dice-holder" id="blue-dice-holder">
+                <iframe src="dice.html" class="dice-frame" data-player-color="blue"></iframe>
+            </div>
+        </div>
+
+        <div id="game-log" class="game-log">
+            <div id="log-entries"></div>
+        </div>
+    </div>
+
+    <script src="apiclient.js"></script>
+    <script src="onlineBoardSetup.js"></script>
+    <script src="pieceMovement.js"></script>
+    <script src="pieceCapture.js"></script>
+    <script src="onlineGameManager.js"></script>
+    <script>
+        let apiClient = null;
+        let isInRoom = false;
+        let isGameInitialized = false;
+        let isReconnecting = false;
+        let reconnectAttempts = 0;
+        let currentGameState = null;
+        const MAX_RECONNECT_ATTEMPTS = 5;
+        const RECONNECT_DELAY = 2000;
+
+        // Sound management
+        let diceRollSound = null;
+        let pieceMovementSound = null;
+        let soundEnabled = true; // Default to enabled
+        
+        // Initialize sound
+        function initializeSound() {
+            try {
+                diceRollSound = new Audio('sounds/dice_roll.mp3');
+                diceRollSound.preload = 'auto';
+                diceRollSound.volume = 0.7; // Set volume to 70%
+                
+                // Add event listeners for sound loading
+                diceRollSound.addEventListener('canplaythrough', () => {
+                    console.log('🎵 Dice roll sound loaded and ready to play');
+                });
+                
+                diceRollSound.addEventListener('error', (e) => {
+                    console.warn('🎵 Error loading dice roll sound:', e);
+                });
+                
+                // Initialize piece movement sound
+                pieceMovementSound = new Audio('sounds/piecemovement.mp3');
+                pieceMovementSound.preload = 'auto';
+                pieceMovementSound.volume = 0.5; // Set volume to 50% for movement sound (slightly lower than dice roll)
+                
+                // Add event listeners for piece movement sound loading
+                pieceMovementSound.addEventListener('canplaythrough', () => {
+                    console.log('🎵 Piece movement sound loaded and ready to play');
+                });
+                
+                pieceMovementSound.addEventListener('error', (e) => {
+                    console.warn('🎵 Error loading piece movement sound:', e);
+                });
+                
+                console.log('🎵 All sounds initialized successfully');
+            } catch (error) {
+                console.warn('🎵 Could not initialize sounds:', error);
+            }
+        }
+        
+        // Play dice roll sound
+        function playDiceRollSound() {
+            if (diceRollSound && soundEnabled) {
+                try {
+                    // Reset the audio to the beginning in case it's already playing
+                    diceRollSound.currentTime = 0;
+                    diceRollSound.play().catch(error => {
+                        console.warn('🎵 Could not play dice roll sound:', error);
+                    });
+                } catch (error) {
+                    console.warn('🎵 Error playing dice roll sound:', error);
+                }
+            }
+        }
+        
+        // Play piece movement sound for a specific number of steps
+        async function playPieceMovementSound(steps) {
+            if (!pieceMovementSound || !soundEnabled || steps <= 0) {
+                return;
+            }
+            
+            console.log(`🎵 Playing piece movement sound for ${steps} steps`);
+            
+            try {
+                // Reset the audio to the beginning
+                pieceMovementSound.currentTime = 0;
+                
+                // Play the sound without waiting (non-blocking)
+                pieceMovementSound.play().catch(error => {
+                    console.warn('🎵 Could not play piece movement sound:', error);
+                });
+                
+                console.log(`🎵 Played movement sound for step`);
+            } catch (error) {
+                console.warn('🎵 Error playing piece movement sound:', error);
+            }
+        }
+        
+        // Toggle sound on/off
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const soundButton = document.getElementById('sound-toggle');
+            if (soundButton) {
+                soundButton.textContent = soundEnabled ? '🔊 Sound On' : '🔇 Sound Off';
+                soundButton.className = soundEnabled ? 'sound-button enabled' : 'sound-button disabled';
+            }
+            console.log(`🎵 Sound ${soundEnabled ? 'enabled' : 'disabled'}`);
+        }
+        
+        // Test sound function (for debugging)
+        function testSound() {
+            console.log('🎵 Testing dice roll sound...');
+            playDiceRollSound();
+        }
+        
+        // Test piece movement sound function (for debugging)
+        function testPieceMovementSound() {
+            console.log('🎵 Testing piece movement sound...');
+            playPieceMovementSound(1); // Test with 1 step
+        }
+        
+        // Test piece movement sound for multiple steps (for debugging)
+        async function testPieceMovementSoundMultiple(steps = 3) {
+            console.log(`🎵 Testing piece movement sound for ${steps} steps...`);
+            for (let i = 0; i < steps; i++) {
+                playPieceMovementSound(1);
+                await new Promise(resolve => setTimeout(resolve, 200)); // Wait 200ms between sounds
+            }
+        }
+        
+
+
+        // Initialize sound when page loads
+        document.addEventListener('DOMContentLoaded', initializeSound);
+        
+        // Expose sound functions globally for use in other scripts
+        window.playPieceMovementSound = playPieceMovementSound;
+        window.playDiceRollSound = playDiceRollSound;
+        
+        // Add keyboard shortcut for testing sound (press 'T' key)
+        document.addEventListener('keydown', (event) => {
+            if (event.key.toLowerCase() === 't') {
+                console.log('🎵 T key pressed - testing sound');
+                testSound();
+            }
+            // Add keyboard shortcut for debugging dice state (press 'D' key)
+            if (event.key.toLowerCase() === 'd') {
+                console.log('🎲 D key pressed - debugging dice state');
+                if (window.debugDiceState) {
+                    window.debugDiceState();
+                }
+            }
+            // Add keyboard shortcut for testing piece movement sound (press 'M' key)
+            if (event.key.toLowerCase() === 'm') {
+                console.log('🎵 M key pressed - testing piece movement sound');
+                testPieceMovementSound();
+            }
+            // Add keyboard shortcut for testing multiple piece movement sounds (press 'N' key)
+            if (event.key.toLowerCase() === 'n') {
+                console.log('🎵 N key pressed - testing multiple piece movement sounds');
+                testPieceMovementSoundMultiple(5); // Test with 5 steps
+            }
+
+        });
+
+        // Add click debugging to dice holders
+        document.addEventListener('DOMContentLoaded', () => {
+            const diceHolders = document.querySelectorAll('.dice-holder-container');
+            diceHolders.forEach(holder => {
+                holder.addEventListener('click', (e) => {
+                    const color = holder.querySelector('.dice-frame').dataset.playerColor;
+                    console.log(`🎯 CLICK DEBUG: Clicked on ${color} dice holder`);
+                    console.log(`🎯 CLICK DEBUG: Event target:`, e.target);
+                    console.log(`🎯 CLICK DEBUG: Current target:`, e.currentTarget);
+                });
+            });
+        });
+
+        // Handle messages from dice iframes
+        window.addEventListener('message', async (event) => {
+            if (event.data.diceReady) {
+                console.log('Dice iframe ready:', event.data);
+                
+                // Find which dice frame sent this message
+                const senderIframe = Array.from(document.querySelectorAll('.dice-frame')).find(
+                    iframe => iframe.contentWindow === event.source
+                );
+                
+                if (senderIframe) {
+                    const playerColor = senderIframe.dataset.playerColor;
+                    console.log(`🎲 ${playerColor.toUpperCase()} DICE READY`);
+                    
+                    // When dice is ready, update its state based on current game state
+                    if (window.onlineGameManager) {
+                        console.log('Updating dice states after dice ready');
+                        window.onlineGameManager.updateDiceStates();
+                    } else {
+                        console.warn('onlineGameManager not available when dice ready');
+                    }
+                    
+                    // Additional debugging for red dice specifically
+                    if (playerColor === 'red') {
+                        console.log('🎲 RED DICE READY - checking if it can be enabled');
+                        setTimeout(() => {
+                            if (window.onlineGameManager) {
+                                window.onlineGameManager.updateDiceStates();
+                            }
+                        }, 500); // Give it a bit more time to fully initialize
+                    }
+                } else {
+                    console.warn('Could not identify which dice frame sent ready message');
+                }
+            } else if (event.data.diceClicked) {
+                // Handle dice click - call API immediately (correct online flow)
+                console.log('🎲 Dice clicked, calling API to roll dice');
+                
+                // Play dice roll sound immediately when dice is clicked
+                playDiceRollSound();
+                
+                const senderIframe = Array.from(document.querySelectorAll('.dice-frame')).find(
+                    iframe => iframe.contentWindow === event.source
+                );
+                
+                console.log('🎲 DICE CLICK DEBUG - Event source:', event.source);
+                console.log('🎲 All dice frames:', Array.from(document.querySelectorAll('.dice-frame')).map(f => ({
+                    color: f.dataset.playerColor,
+                    contentWindow: f.contentWindow,
+                    eventSource: event.source,
+                    isMatch: f.contentWindow === event.source,
+                    contentWindowReady: !!f.contentWindow
+                })));
+                
+                // Additional debugging: check if any iframe matches
+                const allFrames = Array.from(document.querySelectorAll('.dice-frame'));
+                const matchingFrame = allFrames.find(f => f.contentWindow === event.source);
+                console.log('🎲 Matching frame found:', matchingFrame ? matchingFrame.dataset.playerColor : 'NONE');
+                
+                if (senderIframe && window.onlineGameManager) {
+                    const playerColor = senderIframe.dataset.playerColor;
+                    const rolledNumber = event.data.rolledNumber;
+                    const diceColorFromMessage = event.data.diceColor;
+                    const diceIdFromMessage = event.data.diceId;
+                    
+                    console.log(`🎲 Dice click detected for ${playerColor}, rolled number: ${rolledNumber}, calling API`);
+                    console.log(`🎲 Dice message details: color=${diceColorFromMessage}, id=${diceIdFromMessage}`);
+                    
+                    // Verify the dice color matches the iframe color
+                    if (diceColorFromMessage && diceColorFromMessage !== playerColor) {
+                        console.warn(`🎲 WARNING: Dice color mismatch! Message says ${diceColorFromMessage} but iframe is ${playerColor}`);
+                    }
+                    console.log(`🎲 Current game state:`, {
+                        canRollDice: window.onlineGameManager.gameState?.canRollDice,
+                        currentPlayer: window.onlineGameManager.gameState?.players.find(p => p.isCurrentPlayer)?.color,
+                        isMyTurn: window.onlineGameManager.gameState?.players.find(p => p.isCurrentPlayer)?.id === window.onlineGameManager.currentPlayerId
+                    });
+                    
+                    try {
+                        // Send the rolled number to server so it can broadcast it to all players
+                        await window.onlineGameManager.rollDice(rolledNumber);
+                    } catch (error) {
+                        console.error('Error calling rollDice API:', error);
+                        showError('Failed to roll dice');
+                    }
+                } else {
+                    console.error('🎲 Dice click failed:', {
+                        hasSenderIframe: !!senderIframe,
+                        hasOnlineGameManager: !!window.onlineGameManager,
+                        senderIframeColor: senderIframe?.dataset?.playerColor
+                    });
+                    
+                    // FALLBACK: If we can't identify the sender, try multiple fallback strategies
+                    if (window.onlineGameManager && window.onlineGameManager.gameState) {
+                        const rolledNumber = event.data.rolledNumber;
+                        const diceColorFromMessage = event.data.diceColor;
+                        
+                        // Strategy 1: Use the dice color from the message
+                        if (diceColorFromMessage) {
+                            console.log('🎲 FALLBACK 1: Using dice color from message:', diceColorFromMessage);
+                            const fallbackIframe = Array.from(document.querySelectorAll('.dice-frame')).find(
+                                f => f.dataset.playerColor === diceColorFromMessage
+                            );
+                            if (fallbackIframe) {
+                                console.log('🎲 FALLBACK 1: Found iframe for', diceColorFromMessage);
+                                try {
+                                    await window.onlineGameManager.rollDice(rolledNumber);
+                                    return; // Success, exit early
+                                } catch (error) {
+                                    console.error('Error calling rollDice API (fallback 1):', error);
+                                }
+                            }
+                        }
+                        
+                        // Strategy 2: Use current player's color
+                        const currentPlayer = window.onlineGameManager.gameState.players.find(p => p.isCurrentPlayer);
+                        if (currentPlayer && currentPlayer.id === window.onlineGameManager.currentPlayerId) {
+                            console.log('🎲 FALLBACK 2: Using current player color as dice sender:', currentPlayer.color);
+                            const fallbackIframe = Array.from(document.querySelectorAll('.dice-frame')).find(
+                                f => f.dataset.playerColor === currentPlayer.color
+                            );
+                            if (fallbackIframe) {
+                                console.log('🎲 FALLBACK 2: Found fallback iframe for', currentPlayer.color);
+                                try {
+                                    await window.onlineGameManager.rollDice(rolledNumber);
+                                    return; // Success, exit early
+                                } catch (error) {
+                                    console.error('Error calling rollDice API (fallback 2):', error);
+                                    showError('Failed to roll dice');
+                                }
+                            }
+                        }
+                        
+                        console.error('🎲 All fallback strategies failed');
+                    }
+                }
+            } else if (event.data.rolledNumber !== undefined) {
+                // Animation completion - in online mode this just means animation is done
+                console.log('🎲 Dice animation completed with number:', event.data.rolledNumber);
+            }
+        });
+
+        // Initialize game with game state
+        async function initializeGame(gameState) {
+            console.log('Initializing game with state:', gameState);
+            console.log('🎲 Initial game state for dice:', {
+                canRollDice: gameState.canRollDice,
+                currentPlayer: gameState.players.find(p => p.isCurrentPlayer)?.color,
+                currentPlayerId: apiClient.currentPlayer?.id
+            });
+            
+            try {
+                // Ensure socket is connected before initializing
+                if (!apiClient.isSocketConnected()) {
+                    throw new Error('Cannot initialize game: Socket not connected');
+                }
+
+                // Prevent multiple initializations
+                if (isGameInitialized) {
+                    console.log('Game already initialized, updating state only');
+                    if (window.onlineGameManager) {
+                        window.onlineGameManager.handleGameStateUpdate(gameState);
+                    }
+                    updateTurnIndicator(gameState);
+                    return;
+                }
+
+                // Validate game state
+                if (!gameState || !gameState.players || !Array.isArray(gameState.players)) {
+                    throw new Error('Invalid game state structure');
+                }
+
+                // Initialize the board with the players
+                console.log('Initializing board with players:', gameState.players);
+                if (typeof window.initializeOnlineBoard === 'function') {
+                    window.initializeOnlineBoard(gameState);
+                } else {
+                    throw new Error('window.initializeOnlineBoard is not defined');
+                }
+
+                // Wait a short moment for pieces to be initialized
+                await new Promise(resolve => setTimeout(resolve, 100));
+
+                // Verify piece initialization
+                if (!window.playerPieces || !Array.isArray(window.playerPieces) || !window.playerPieces.length) {
+                    throw new Error('Pieces not properly initialized after board setup');
+                }
+
+                // Initialize the game manager with required parameters
+                console.log('Initializing game manager with:', {
+                    apiClient: apiClient,
+                    gameState: gameState,
+                    currentPlayerId: apiClient.currentPlayer.id
+                });
+                
+                if (window.onlineGameManager && typeof window.onlineGameManager.initialize === 'function') {
+                    window.onlineGameManager.initialize(
+                        apiClient,
+                        gameState,
+                        apiClient.currentPlayer.id
+                    );
+                } else {
+                    throw new Error('window.onlineGameManager.initialize is not defined');
+                }
+
+                // Store current game state
+                currentGameState = gameState;
+
+                // Mark game as initialized
+                isGameInitialized = true;
+
+                // Update turn indicator
+                updateTurnIndicator(gameState);
+
+                // Force update dice states after a delay to ensure iframes are ready
+                setTimeout(() => {
+                    console.log('🎲 Force updating dice states after game initialization');
+                    if (window.onlineGameManager) {
+                        window.onlineGameManager.updateDiceStates();
+                    }
+                }, 1000);
+                
+                // Additional dice state updates to ensure they're properly set
+                setTimeout(() => {
+                    console.log('🎲 Second dice state update after game initialization');
+                    if (window.onlineGameManager) {
+                        window.onlineGameManager.updateDiceStates();
+                    }
+                }, 2000);
+                
+                setTimeout(() => {
+                    console.log('🎲 Third dice state update after game initialization');
+                    if (window.onlineGameManager) {
+                        window.onlineGameManager.updateDiceStates();
+                    }
+                }, 3000);
+
+                console.log('Game initialized successfully');
+            } catch (error) {
+                console.error('Failed to initialize game:', error);
+                console.error('Error details:', error.stack);
+                throw error; // Re-throw to be handled by caller
+            }
+        }
+
+        function updateTurnIndicator(gameState) {
+            const turnIndicator = document.getElementById('current-turn-indicator');
+            if (turnIndicator) {
+                const currentPlayer = gameState.players.find(p => p.isCurrentPlayer);
+                if (currentPlayer) {
+                    console.log('Current player found:', currentPlayer);
+                    const isMyTurn = currentPlayer.id === apiClient.currentPlayer.id;
+                    turnIndicator.textContent = isMyTurn ? 
+                        `Your turn (${currentPlayer.color})` : 
+                        `${currentPlayer.name}'s turn`;
+                    turnIndicator.className = `turn-indicator ${isMyTurn ? 'my-turn' : 'other-turn'}`;
+                }
+            }
+        }
+
+        async function attemptReconnect() {
+            if (isReconnecting || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+                if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+                    console.log('Max reconnection attempts reached, returning to lobby');
+                    showError('Unable to reconnect. Returning to lobby...');
+                    setTimeout(() => { window.location.href = 'online-lobby.html'; }, 2000);
+                }
+                return;
+            }
+
+            isReconnecting = true;
+            reconnectAttempts++;
+
+            try {
+                console.log(`Attempting reconnection ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS}`);
+                showError(`Reconnecting... Attempt ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS}`);
+
+                // Initialize socket and wait for connection
+                await apiClient.initializeSocket();
+                
+                if (apiClient.isSocketConnected()) {
+                    // Only try to initialize game if we have state and aren't initialized
+                    if (currentGameState && !isGameInitialized) {
+                        await initializeGame(currentGameState);
+                    }
+
+                    // Let the API client handle room connection
+                    if (apiClient.connectToRoom()) {
+                        console.log('Successfully reconnected');
+                        showSuccess('Reconnected to game!');
+                        isReconnecting = false;
+                        reconnectAttempts = 0;
+                        return;
+                    }
+                }
+                
+                throw new Error('Failed to establish connection');
+            } catch (error) {
+                console.error('Reconnection attempt failed:', error);
+                isReconnecting = false;
+                
+                // Calculate exponential backoff delay
+                const delay = Math.min(RECONNECT_DELAY * Math.pow(2, reconnectAttempts - 1), 10000);
+                
+                // Try again after delay if not max attempts
+                if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                    console.log(`Will retry in ${delay}ms...`);
+                    setTimeout(attemptReconnect, delay);
+                } else {
+                    showError('Unable to reconnect. Returning to lobby...');
+                    setTimeout(() => { window.location.href = 'online-lobby.html'; }, 2000);
+                }
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('Initializing game page...');
+            try {
+                // Reset any existing state
+                isGameInitialized = false;
+                isReconnecting = false;
+                reconnectAttempts = 0;
+                
+                // Get stored game data first
+                const gameData = JSON.parse(sessionStorage.getItem('ludoOnlineGame') || '{}');
+                const storedPlayerId = sessionStorage.getItem('ludoOnlinePlayerId');
+                const storedRoomId = sessionStorage.getItem('ludoOnlineRoomId');
+
+                console.log('Retrieved session data:', {
+                    gameData,
+                    storedPlayerId,
+                    storedRoomId
+                });
+
+                // Validate session data
+                if (!storedPlayerId || !storedRoomId) {
+                    console.error('Missing player or room ID');
+                    showError('Session expired or missing. Redirecting to lobby...');
+                    setTimeout(() => { window.location.href = 'online-lobby.html'; }, 2000);
+                    return;
+                }
+
+                if (!gameData.gameState || !gameData.apiClient) {
+                    console.error('Missing game state or API client data');
+                    showError('Game data missing. Redirecting to lobby...');
+                    setTimeout(() => { window.location.href = 'online-lobby.html'; }, 2000);
+                    return;
+                }
+
+                // Store initial game state
+                currentGameState = gameData.gameState;
+
+                // Initialize API client with stored data
+                apiClient = new LudoAPIClient(gameData.apiClient.baseURL);
+                console.log('API Client created');
+                
+                // Restore the session data
+                apiClient.currentPlayer = gameData.apiClient.currentPlayer;
+                apiClient.currentRoom = gameData.apiClient.currentRoom;
+                console.log('Restored session data to API client:', {
+                    currentPlayer: apiClient.currentPlayer,
+                    currentRoom: apiClient.currentRoom
+                });
+
+                // Set up event listeners before connecting
+                setupEventListeners();
+                console.log('Event listeners set up');
+
+                // Initialize socket and wait for connection
+                updateConnectionStatus('connecting');
+                await apiClient.initializeSocket();
+                
+                // Wait for socket to be ready
+                await waitForSocketConnection();
+                console.log('Socket connected successfully');
+
+                // Initialize game with stored state first
+                console.log('Pre-initializing game with stored state:', currentGameState);
+                await initializeGame(currentGameState);
+
+                // Connect to room
+                console.log('Connecting to room with stored data:', {
+                    playerId: storedPlayerId,
+                    roomId: storedRoomId,
+                    room: apiClient.currentRoom
+                });
+                
+                const connected = apiClient.connectToRoom();
+                if (connected) {
+                    console.log('Successfully connected to room');
+                    isInRoom = true;
+                } else {
+                    throw new Error('Failed to connect to room');
+                }
+
+                // Add reconnection handling
+                window.addEventListener('online', () => {
+                    console.log('Network connection restored, attempting to reconnect...');
+                    if (apiClient && !apiClient.isSocketConnected() && isInRoom) {
+                        showError('Reconnecting to server...');
+                        apiClient.initializeSocket().then(() => {
+                            if (apiClient.isSocketConnected()) {
+                                apiClient.connectToRoom();
+                            }
+                        });
+                    }
+                });
+
+            } catch (error) {
+                console.error('Initialization failed:', error);
+                console.error('Error details:', error.stack);
+                showError('Failed to initialize game. Redirecting to lobby...');
+                setTimeout(() => { window.location.href = 'online-lobby.html'; }, 2000);
+                updateConnectionStatus('disconnected');
+            }
+        });
+
+        function setupEventListeners() {
+            if (!apiClient) return;
+
+            // Clear any existing listeners to prevent duplicates
+            apiClient.eventHandlers.clear();
+
+            // Handle dice roll events from iframes
+            window.addEventListener('message', async (event) => {
+                if (!event.data) return;
+
+                // Handle dice ready message
+                if (event.data.diceReady) {
+                    const diceFrame = Array.from(document.querySelectorAll('.dice-frame')).find(
+                        iframe => iframe.contentWindow === event.source
+                    );
+                    if (diceFrame) {
+                        console.log(`Dice ready for color: ${diceFrame.dataset.playerColor}`);
+                    }
+                    return;
+                }
+
+                // NOTE: All dice communication now handled by the main message listener above
+                // No need to process rolledNumber here as it conflicts with server-controlled dice
+            });
+
+            apiClient.on('connected', () => {
+                console.log('Connected to server');
+                updateConnectionStatus('connected');
+                
+                // Reset reconnection state
+                isReconnecting = false;
+                reconnectAttempts = 0;
+            });
+
+            apiClient.on('roomJoined', (data) => {
+                console.log('Room joined event received:', data);
+                
+                if (data.room) {
+                    console.log('Updating room data:', data.room);
+                    apiClient.currentRoom = data.room;
+                    
+                    // Update game state if provided and different from current
+                    if (data.gameState) {
+                        console.log('Received game state from server:', data.gameState);
+                        // Only update if the state is different
+                        if (JSON.stringify(currentGameState) !== JSON.stringify(data.gameState)) {
+                            currentGameState = data.gameState;
+                            if (!isGameInitialized) {
+                                initializeGame(data.gameState).catch(error => {
+                                    console.error('Failed to initialize game after room join:', error);
+                                    showError('Failed to initialize game. Please refresh.');
+                                });
+                            } else {
+                                if (window.onlineGameManager) {
+                                    window.onlineGameManager.handleGameStateUpdate(data.gameState);
+                                }
+                                updateTurnIndicator(data.gameState);
+                            }
+                        }
+                    }
+                }
+            });
+
+            apiClient.on('gameStateUpdated', (data) => {
+                console.log('Game state updated:', data);
+                if (data.gameState) {
+                    currentGameState = data.gameState;
+                    if (isGameInitialized && window.onlineGameManager) {
+                        window.onlineGameManager.handleGameStateUpdate(data.gameState);
+                        updateTurnIndicator(data.gameState);
+                    }
+                }
+            });
+
+            apiClient.on('error', (error) => {
+                console.error('API error:', error);
+                showError(error.message || 'An error occurred');
+                
+                if (error.critical) {
+                    showError('Critical error occurred. Returning to lobby...');
+                    setTimeout(() => { window.location.href = 'online-lobby.html'; }, 2000);
+                }
+            });
+
+            apiClient.on('disconnected', (data) => {
+                console.log('Disconnected from server:', data?.reason);
+                updateConnectionStatus('disconnected');
+                
+                // Only attempt reconnect if game was initialized and we're not already reconnecting
+                if (isGameInitialized && !isReconnecting) {
+                    attemptReconnect();
+                }
+            });
+
+            apiClient.on('playerDisconnectedTemp', (data) => {
+                console.log('Player temporarily disconnected:', data);
+                showError(`${data.playerName} disconnected. Waiting for reconnection...`);
+            });
+
+            apiClient.on('playerReconnected', (data) => {
+                console.log('Player reconnected:', data);
+                showSuccess(`${data.playerName} reconnected!`);
+                if (data.gameState) {
+                    currentGameState = data.gameState;
+                    if (window.onlineGameManager) {
+                        window.onlineGameManager.handleGameStateUpdate(data.gameState);
+                        updateTurnIndicator(data.gameState);
+                    }
+                }
+            });
+
+            // Handle window focus/blur
+            window.addEventListener('focus', () => {
+                console.log('Window focused, checking connection');
+                if (apiClient && !apiClient.isSocketConnected() && isInRoom) {
+                    console.log('Reconnecting to socket and room');
+                    apiClient.initializeSocket().then(() => {
+                        if (apiClient.isSocketConnected()) {
+                            apiClient.connectToRoom();
+                        }
+                    });
+                }
+            });
+        }
+
+        function updateConnectionStatus(status) {
+            const statusEl = document.getElementById('connection-status');
+            if (!statusEl) {
+                console.error('Connection status element not found');
+                return;
+            }
+            
+            statusEl.className = `connection-status status-${status}`;
+            
+            switch(status) {
+                case 'connected':
+                    statusEl.innerHTML = '✅ Connected to server';
+                    break;
+                case 'disconnected':
+                    statusEl.innerHTML = '❌ Lost connection - Attempting to reconnect...';
+                    break;
+                case 'connecting':
+                    statusEl.innerHTML = '<span class="loading"></span>Connecting to server...';
+                    break;
+            }
+        }
+
+        function showError(message, duration = 5000) {
+            console.error('Error:', message);
+            const container = document.getElementById('error-container');
+            if (!container) {
+                console.error('Error container not found');
+                return;
+            }
+            
+            const errorEl = document.createElement('div');
+            errorEl.className = 'error-message';
+            errorEl.textContent = message;
+            
+            container.innerHTML = '';
+            container.appendChild(errorEl);
+            
+            setTimeout(() => {
+                if (errorEl.parentNode) {
+                    errorEl.parentNode.removeChild(errorEl);
+                }
+            }, duration);
+        }
+
+        function showSuccess(message, duration = 3000) {
+            console.log('Success:', message);
+            const container = document.getElementById('error-container');
+            if (!container) return;
+
+            const successEl = document.createElement('div');
+            successEl.className = 'success-message';
+            successEl.textContent = message;
+            container.innerHTML = '';
+            container.appendChild(successEl);
+
+            setTimeout(() => {
+                if (successEl.parentNode) {
+                    successEl.parentNode.removeChild(successEl);
+                }
+            }, duration);
+        }
+
+        // Function to wait for socket connection
+        function waitForSocketConnection(maxAttempts = 5) {
+            return new Promise((resolve, reject) => {
+                let attempts = 0;
+                const checkConnection = () => {
+                    attempts++;
+                    console.log(`Checking socket connection (attempt ${attempts}/${maxAttempts})...`);
+                    
+                    if (apiClient.isSocketConnected()) {
+                        console.log('Socket connected');
+                        resolve();
+                    } else if (attempts >= maxAttempts) {
+                        console.error('Max connection attempts reached');
+                        reject(new Error('Failed to connect to server after multiple attempts'));
+                    } else {
+                        console.log('Socket not connected, retrying in 1s...');
+                        setTimeout(checkConnection, 1000);
+                    }
+                };
+                
+                checkConnection();
+            });
+        }
+
+        // DEBUG FUNCTIONS for testing in browser console
+        window.debugDice = {
+            enableAllDice: function() {
+                console.log('🧪 ENABLING ALL DICE FOR TESTING');
+                document.querySelectorAll('.dice-frame').forEach(frame => {
+                    if (frame.contentWindow && frame.contentWindow.forceEnableDice) {
+                        frame.contentWindow.forceEnableDice();
+                    }
+                });
+            },
+            checkDiceStates: function() {
+                console.log('🧪 CHECKING ALL DICE STATES');
+                document.querySelectorAll('.dice-frame').forEach(frame => {
+                    const color = frame.dataset.playerColor;
+                    console.log(`Dice ${color}:`, {
+                        contentWindow: !!frame.contentWindow,
+                        setDiceEnabled: !!frame.contentWindow?.setDiceEnabled,
+                        forceEnableDice: !!frame.contentWindow?.forceEnableDice
+                    });
+                });
+            },
+            gameState: function() {
+                if (window.onlineGameManager) {
+                    const currentPlayer = window.onlineGameManager.getCurrentPlayer();
+                    const gameState = window.onlineGameManager.gameState;
+                    console.log('🧪 CURRENT GAME STATE:', {
+                        currentPlayer: currentPlayer?.name,
+                        canRollDice: gameState?.canRollDice,
+                        canMovePiece: gameState?.canMovePiece,
+                        lastRolledNumber: gameState?.lastRolledNumber
+                    });
+                }
+            }
+        };
+    </script>
+</body>
+</html>

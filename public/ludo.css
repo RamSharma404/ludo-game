@@ -1,0 +1,247 @@
+body {
+    margin: 0;
+    background: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.ludo-container {
+    position: relative;
+    width: 900px;
+    height: 900px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.ludo-board {
+    width: 720px;
+    height: 720px;
+    display: grid;
+    grid-template-columns: repeat(15, 48px);
+    grid-template-rows: repeat(15, 48px);
+    border: 4px solid #000;
+    background: #fff;
+    position: absolute;
+}
+
+.cell {
+    width: 48px;
+    height: 48px;
+    position: relative;
+}
+
+.cell.red    { background-color: red; }
+.cell.green  { background-color: green; }
+.cell.yellow { background-color: rgb(225, 225, 6); }
+.cell.blue   { background-color: blue; }
+.cell.white  { background-color: white; }
+
+.holder {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background-color: var(--holder-color);
+    position: absolute; /* Changed from relative to absolute */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    /* REMOVED flexbox properties - this was causing the stacking issue */
+    box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.3),
+                inset 0 0 4px rgba(0, 0, 0, 0.55);
+    z-index: 10;
+    overflow: visible; /* Allow pieces to overlap outside holder bounds */
+}
+
+.holder.red    { --holder-color: red; }
+.holder.green  { --holder-color: green; }
+.holder.yellow { --holder-color: rgb(225, 225, 6); }
+.holder.blue   { --holder-color: blue; }
+
+.ludo-piece {
+    position: absolute;
+    width: 40px;
+    height: 35px;
+    filter: drop-shadow(2px 3px 5px rgba(0, 0, 0, 0.3));
+    z-index: 20;
+    transform-origin: center center;
+    transition: transform 0.3s ease-out;
+    /* Default position - will be overridden by stacking logic */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) translateY(-20px);
+}
+
+.ludo-piece::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 130%;
+    background-color: rgb(216, 204, 204);
+    border-radius: 50% 50% 50% 50% / 50% 60% 40% 40%;
+    clip-path: polygon(52% 8%, 96% 60%, 100% 100%, -3% 100%, 4% 60%);
+    border: 1px solid rgba(231, 221, 221, 0.1);
+    transform: rotate(180deg);
+    z-index: 1;
+}
+
+.ludo-piece::after {
+    content: '';
+    position: absolute;
+    top: 5%;
+    left: 11%;
+    width: 90%;
+    height: 80%;
+    background-color: var(--piece-color, black);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    clip-path: circle(50% at 50% 50%);
+    transform: scale(0.75);
+    
+    box-shadow: inset 8px 0 12px rgba(0, 0, 0, 0.4),
+                inset -8px 0 12px rgba(255, 255, 255, 0.4);
+    z-index: 2;
+}
+
+.ludo-piece.red    { --piece-color: red; }
+.ludo-piece.green  { --piece-color: green; }
+.ludo-piece.yellow { --piece-color: rgb(225, 225, 6); }
+.ludo-piece.blue   { --piece-color: blue; }
+
+.ludo-piece.selected {
+    animation: pieceSelect 0.3s ease-out;
+}
+
+@keyframes pieceSelect {
+    0% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.15); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+/* NEW: Eligible piece indicator - brown ring around the base */
+.ludo-piece.eligible::before {
+    box-shadow: 0 0 0 3px #8B4513, 0 0 8px rgba(139, 69, 19, 0.6);
+    border: 2px solid #654321;
+}
+
+/* Add a subtle glow effect for eligible pieces in overlapping mode */
+.ludo-piece.eligible {
+    filter: drop-shadow(2px 3px 5px rgba(0, 0, 0, 0.3)) 
+            drop-shadow(0 0 10px rgba(139, 69, 19, 0.4));
+}
+
+/* Keep the old highlight class for backward compatibility */
+.ludo-piece.highlight-eligible {
+    filter: drop-shadow(2px 3px 5px rgba(0, 0, 0, 0.3)) brightness(1.5) saturate(1.5);
+    cursor: pointer;
+}
+
+.cell.path {
+    background-color: #e0e0e0;
+    border: 1px solid #999;
+    box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.2);
+}
+
+.split-diagonal, .split-diagonal-alt { position: relative; overflow: hidden; }
+.split-diagonal::before, .split-diagonal::after, .split-diagonal-alt::before, .split-diagonal-alt::after { content: ''; position: absolute; width: 100%; height: 100%; z-index: 0; }
+.split-diagonal::before { clip-path: polygon(0 0, 100% 0, 0 100%); }
+.split-diagonal::after { clip-path: polygon(100% 100%, 100% 0, 0 100%); }
+.split-diagonal-alt::before { clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.split-diagonal-alt::after { clip-path: polygon(0 0, 0 100%, 100% 100%); }
+.red-upper::before    { background-color: red; }
+.blue-lower::after    { background-color: blue; }
+.green-upper::before  { background-color: green; }
+.yellow-lower::after  { background-color: rgb(225, 225, 6); }
+.yellow-upper::before { background-color: rgb(225, 225, 6); }
+.red-lower::after     { background-color: red; }
+.four-triangle { position: relative; overflow: hidden; }
+.four-triangle .top, .four-triangle .bottom, .four-triangle .left, .four-triangle .right { position: absolute; width: 100%; height: 100%; z-index: 0; }
+.four-triangle .top    { clip-path: polygon(50% 50%, 0% 0%, 100% 0%); background-color: green; }
+.four-triangle .bottom { clip-path: polygon(50% 50%, 0% 100%, 100% 100%); background-color: blue; }
+.four-triangle .left   { clip-path: polygon(50% 50%, 0% 0%, 0% 100%); background-color: red; }
+.four-triangle .right  { clip-path: polygon(50% 50%, 100% 0%, 100% 100%); background-color: rgb(225, 225, 6); }
+.safe-point::after { content: '☆'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 50px; color: #fff; text-shadow: 0 0 4px rgba(0, 0, 0, 0.5); z-index: 0; }
+.hollow-safe-point::after { content: '✡'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -55%); font-size: 60px; color: #fff; text-shadow: 0 0 4px rgba(0, 0, 0, 0.5); z-index: 0; }
+
+.dice-holder-container {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease;
+}
+
+.dice-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    pointer-events: auto;
+}
+
+.red-dice-holder {
+    top: 10px;
+    left: 204px;
+    background-color: rgba(255, 0, 0, 0.1);
+    border: 1px solid red;
+}
+
+.green-dice-holder {
+    top: 15px;
+    right: 204px;
+    background-color: rgba(0, 128, 0, 0.1);
+    border: 1px solid green;
+}
+
+.yellow-dice-holder {
+    bottom: 20px;
+    right: 204px;
+    background-color: rgba(225, 225, 6, 0.1);
+    border: 1px solid rgb(225, 225, 6);
+}
+
+.blue-dice-holder {
+    bottom: 20px;
+    left: 204px;
+    background-color: rgba(0, 0, 255, 0.1);
+    border: 1px solid blue;
+}
+
+.ludo-piece.moving {
+    pointer-events: none;
+}
+
+.dice-holder-container {
+    transition: opacity 0.3s ease-in-out;
+}
+
+.holder.temp-holder {
+    background: none;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+    transform: translate(-50%, -50%) translateY(-20px); /* Ensure temp holders don't interfere with overlapping */
+}
+
+.player-yard-name {
+    position: absolute;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+    font-weight: bold;
+    color: white;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.7);
+    pointer-events: none;
+    transform: translateY(120px);
+}
+
+.ludo-piece.hopping {
+    transition: transform 0.3s ease-in-out;
+    z-index: 100;
+}

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stacking Test</title>
+    <link rel="stylesheet" href="ludo.css">
+    <style>
+        .test-container {
+            margin: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .test-cell {
+            width: 48px;
+            height: 48px;
+            border: 2px solid #ccc;
+            position: relative;
+            display: inline-block;
+            margin: 10px;
+            background: #f8f9fa;
+        }
+        
+        .test-info {
+            margin: 10px 0;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h2>Stacking Test - Using Actual Game CSS</h2>
+        <p>This test uses the same CSS and stacking logic as your actual game.</p>
+        
+        <div>
+            <button onclick="test1Piece()">Test 1 Piece</button>
+            <button onclick="test2Pieces()">Test 2 Pieces</button>
+            <button onclick="test3Pieces()">Test 3 Pieces</button>
+            <button onclick="test4Pieces()">Test 4 Pieces</button>
+            <button onclick="clearTest()">Clear</button>
+        </div>
+        
+        <div class="test-cell" id="test-cell">
+            <!-- Pieces will be added here -->
+        </div>
+        
+        <div class="test-info" id="test-info">
+            Click a button to test stacking behavior
+        </div>
+    </div>
+
+    <script>
+        // Import the actual stacking function from your game
+        function updatePiecesInCell(holder) {
+            const pieces = Array.from(holder.querySelectorAll('.ludo-piece'));
+            const pieceCount = pieces.length;
+            
+            if (pieceCount === 0) return;
+            
+            if (pieceCount === 1) {
+                // Single piece stays centered
+                pieces[0].style.left = '50%';
+                pieces[0].style.top = '50%';
+                pieces[0].style.transform = 'translate(-50%, -50%)';
+                pieces[0].style.zIndex = 100;
+            } else {
+                // Multiple pieces: horizontal overlapping distribution
+                const totalWidth = 30; // Total spread width in percentage
+                const startPos = 50 - (totalWidth / 2); // Start from left edge of spread
+                const stepSize = totalWidth / (pieceCount - 1); // Equal spacing between pieces
+                
+                pieces.forEach((piece, index) => {
+                    // First piece (index 0) gets highest z-index and leftmost position
+                    // This ensures the first piece that arrived is always fully visible
+                    const leftPos = startPos + (index * stepSize);
+                    const zIndex = 100 - index; // Decreasing z-index (first = highest priority)
+                    
+                    piece.style.left = `${leftPos}%`;
+                    piece.style.top = '50%';
+                    piece.style.transform = 'translate(-50%, -50%)';
+                    piece.style.zIndex = zIndex;
+                    
+                    // Ensure all pieces remain clickable
+                    piece.style.pointerEvents = 'auto';
+                    piece.style.cursor = 'pointer';
+                });
+            }
+        }
+
+        function createPiece(color, id) {
+            const piece = document.createElement('span');
+            piece.className = `ludo-piece ${color}`;
+            piece.dataset.pieceId = id;
+            return piece;
+        }
+
+        function test1Piece() {
+            const cell = document.getElementById('test-cell');
+            const info = document.getElementById('test-info');
+            
+            cell.innerHTML = '';
+            
+            const holder = document.createElement('div');
+            holder.className = 'holder temp-holder';
+            cell.appendChild(holder);
+            
+            const piece = createPiece('red', 'test-piece-1');
+            holder.appendChild(piece);
+            
+            updatePiecesInCell(holder);
+            
+            info.innerHTML = `
+                <strong>1 Piece Test:</strong><br>
+                Position: 50% left, 50% top<br>
+                Z-Index: 100<br>
+                Transform: translate(-50%, -50%)
+            `;
+        }
+
+        function test2Pieces() {
+            const cell = document.getElementById('test-cell');
+            const info = document.getElementById('test-info');
+            
+            cell.innerHTML = '';
+            
+            const holder = document.createElement('div');
+            holder.className = 'holder temp-holder';
+            cell.appendChild(holder);
+            
+            const piece1 = createPiece('red', 'test-piece-1');
+            const piece2 = createPiece('green', 'test-piece-2');
+            
+            holder.appendChild(piece1);
+            holder.appendChild(piece2);
+            
+            updatePiecesInCell(holder);
+            
+            info.innerHTML = `
+                <strong>2 Pieces Test:</strong><br>
+                Total Width: 30%<br>
+                Start Position: 35% (50% - 15%)<br>
+                Step Size: 30% (30% / 1)<br>
+                Piece 1: 35% left, z-index 100<br>
+                Piece 2: 65% left, z-index 99
+            `;
+        }
+
+        function test3Pieces() {
+            const cell = document.getElementById('test-cell');
+            const info = document.getElementById('test-info');
+            
+            cell.innerHTML = '';
+            
+            const holder = document.createElement('div');
+            holder.className = 'holder temp-holder';
+            cell.appendChild(holder);
+            
+            const piece1 = createPiece('red', 'test-piece-1');
+            const piece2 = createPiece('green', 'test-piece-2');
+            const piece3 = createPiece('yellow', 'test-piece-3');
+            
+            holder.appendChild(piece1);
+            holder.appendChild(piece2);
+            holder.appendChild(piece3);
+            
+            updatePiecesInCell(holder);
+            
+            info.innerHTML = `
+                <strong>3 Pieces Test:</strong><br>
+                Total Width: 30%<br>
+                Start Position: 35% (50% - 15%)<br>
+                Step Size: 15% (30% / 2)<br>
+                Piece 1: 35% left, z-index 100<br>
+                Piece 2: 50% left, z-index 99<br>
+                Piece 3: 65% left, z-index 98
+            `;
+        }
+
+        function test4Pieces() {
+            const cell = document.getElementById('test-cell');
+            const info = document.getElementById('test-info');
+            
+            cell.innerHTML = '';
+            
+            const holder = document.createElement('div');
+            holder.className = 'holder temp-holder';
+            cell.appendChild(holder);
+            
+            const piece1 = createPiece('red', 'test-piece-1');
+            const piece2 = createPiece('green', 'test-piece-2');
+            const piece3 = createPiece('yellow', 'test-piece-3');
+            const piece4 = createPiece('blue', 'test-piece-4');
+            
+            holder.appendChild(piece1);
+            holder.appendChild(piece2);
+            holder.appendChild(piece3);
+            holder.appendChild(piece4);
+            
+            updatePiecesInCell(holder);
+            
+            info.innerHTML = `
+                <strong>4 Pieces Test:</strong><br>
+                Total Width: 30%<br>
+                Start Position: 35% (50% - 15%)<br>
+                Step Size: 10% (30% / 3)<br>
+                Piece 1: 35% left, z-index 100<br>
+                Piece 2: 45% left, z-index 99<br>
+                Piece 3: 55% left, z-index 98<br>
+                Piece 4: 65% left, z-index 97
+            `;
+        }
+
+        function clearTest() {
+            const cell = document.getElementById('test-cell');
+            const info = document.getElementById('test-info');
+            
+            cell.innerHTML = '';
+            info.innerHTML = 'Click a button to test stacking behavior';
+        }
+    </script>
+</body>
+</html> 

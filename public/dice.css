@@ -1,0 +1,100 @@
+body {
+    background: transparent;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+}
+
+/* === ADJUSTED DICE SIZES === */
+.container {
+    width: 50px; /* Increased from 30px */
+    height: 50px; /* Increased from 30px */
+    margin: 5px auto; /* Adjusted for centered fit in 60px holder (60 - 50 = 10; 10/2 = 5) */
+    perspective: 300px; /* Increased for better 3D effect with larger cube */
+}
+
+#cube {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 2.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+    transform-origin: center center;
+    transform: translateZ(0) rotateX(0deg) rotateY(0deg); /* Start with neutral position for consistent animation */
+}
+
+#cube .face {
+    position: absolute;
+    width: 48px; /* Increased from 28px (50px container - 2px border on each side approximately) */
+    height: 48px; /* Increased from 28px */
+    background: white;
+    border-radius: 6px; /* Slightly larger border-radius */
+    box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.2); /* Slightly larger shadow */
+    backface-visibility: hidden;
+}
+
+.dot {
+    width: 10px; /* Increased from 6px */
+    height: 10px; /* Increased from 6px */
+    background: #002b80; /* default blue */
+    border-radius: 50%;
+    position: absolute;
+}
+
+.front .dot,
+.left .dot {
+    background: red;
+}
+.face.front  { transform: translateZ(25px); } 
+.face.back   { transform: rotateY(180deg) translateZ(25px); }
+.face.right  { transform: rotateY(90deg) translateZ(25px); }
+.face.left   { transform: rotateY(-90deg) translateZ(25px); }
+.face.top    { transform: rotateX(90deg) translateZ(25px); }
+.face.bottom { transform: rotateX(-90deg) translateZ(25px); }
+
+
+.front .dot1  { top: 19px; left: 19px; } 
+.back .dot1   { top: 9px; left: 9px; } 
+.back .dot2   { top: 29px; left: 29px; }
+
+
+.right .dot1  { top: 9px; left: 9px; }
+.right .dot2  { top: 19px; left: 19px; }
+.right .dot3  { top: 29px; left: 29px; }
+
+
+.left .dot1   { top: 9px; left: 9px; }
+.left .dot2   { top: 9px; left: 29px; }
+.left .dot3   { top: 29px; left: 9px; }
+.left .dot4   { top: 29px; left: 29px; }
+
+
+.top .dot1    { top: 9px; left: 9px; }
+.top .dot2    { top: 9px; left: 29px; }
+.top .dot3    { top: 19px; left: 19px; }
+.top .dot4    { top: 29px; left: 9px; }
+.top .dot5    { top: 29px; left: 29px; }
+
+
+.bottom .dot1 { top: 9px; left: 9px; }
+.bottom .dot2 { top: 9px; left: 19px; }
+.bottom .dot3 { top: 9px; left: 29px; }
+.bottom .dot4 { top: 29px; left: 9px; }
+.bottom .dot5 { top: 29px; left: 19px; }
+.bottom .dot6 { top: 29px; left: 29px; }
+
+@keyframes bounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1); }
+}
+
+.bounce {
+    animation: bounce 0.1s ease;
+}
+
+#cube:hover {
+    cursor: pointer;
+}

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ludo Piece Stacking Visualization</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .visualization-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .holder {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background-color: #ddd;
+            position: relative;
+            margin: 20px;
+            display: inline-block;
+            border: 2px solid #999;
+            box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.3),
+                        inset 0 0 4px rgba(0, 0, 0, 0.55);
+        }
+        
+        .ludo-piece {
+            position: absolute;
+            width: 40px;
+            height: 35px;
+            filter: drop-shadow(2px 3px 5px rgba(0, 0, 0, 0.3));
+            transform-origin: center center;
+            transition: all 0.3s ease-out;
+        }
+        
+        .ludo-piece::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 130%;
+            background-color: rgb(216, 204, 204);
+            border-radius: 50% 50% 50% 50% / 50% 60% 40% 40%;
+            clip-path: polygon(52% 8%, 96% 60%, 100% 100%, -3% 100%, 4% 60%);
+            border: 1px solid rgba(231, 221, 221, 0.1);
+            transform: rotate(180deg);
+            z-index: 1;
+        }
+        
+        .ludo-piece::after {
+            content: '';
+            position: absolute;
+            top: 5%;
+            left: 11%;
+            width: 90%;
+            height: 80%;
+            background-color: var(--piece-color, red);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            clip-path: circle(50% at 50% 50%);
+            transform: scale(0.75);
+            box-shadow: inset 8px 0 12px rgba(0, 0, 0, 0.4),
+                        inset -8px 0 12px rgba(255, 255, 255, 0.4);
+            z-index: 2;
+        }
+        
+        .ludo-piece.red { --piece-color: red; }
+        .ludo-piece.green { --piece-color: green; }
+        .ludo-piece.yellow { --piece-color: rgb(225, 225, 6); }
+        .ludo-piece.blue { --piece-color: blue; }
+        
+        .info-panel {
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        
+        .code-block {
+            background: #f1f3f4;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+        
+        .piece-info {
+            display: inline-block;
+            margin: 10px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+        
+        .controls {
+            margin: 20px 0;
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+        
+        .highlight {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Ludo Piece Stacking Visualization</h1>
+        
+        <div class="info-panel">
+            <h3>Current Stacking Algorithm</h3>
+            <p>Based on your code in <code>boardSetup.js</code>, here's how stacking works:</p>
+            <ul>
+                <li><strong>Single piece:</strong> Centered at 50% left, 50% top</li>
+                <li><strong>Multiple pieces:</strong> Horizontal overlapping with 30% total spread width</li>
+                <li><strong>First piece:</strong> Gets highest z-index (100) and leftmost position</li>
+                <li><strong>Subsequent pieces:</strong> Decreasing z-index (99, 98, 97...) and spread positions</li>
+            </ul>
+        </div>
+
+        <div class="visualization-section">
+            <h2>1 Piece Stacking</h2>
+            <div class="holder" id="holder-1">
+                <div class="ludo-piece red" style="left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 100;"></div>
+            </div>
+            <div class="piece-info">
+                <strong>Position:</strong> 50% left, 50% top<br>
+                <strong>Z-Index:</strong> 100<br>
+                <strong>Transform:</strong> translate(-50%, -50%)
+            </div>
+        </div>
+
+        <div class="visualization-section">
+            <h2>2 Pieces Stacking</h2>
+            <div class="holder" id="holder-2">
+                <div class="ludo-piece red" style="left: 35%; top: 50%; transform: translate(-50%, -50%); z-index: 100;"></div>
+                <div class="ludo-piece green" style="left: 65%; top: 50%; transform: translate(-50%, -50%); z-index: 99;"></div>
+            </div>
+            <div class="piece-info">
+                <strong>Total Width:</strong> 30%<br>
+                <strong>Start Position:</strong> 35% (50% - 15%)<br>
+                <strong>Step Size:</strong> 30% (30% / 1)<br>
+                <strong>Piece 1:</strong> 35% left, z-index 100<br>
+                <strong>Piece 2:</strong> 65% left, z-index 99
+            </div>
+        </div>
+
+        <div class="visualization-section">
+            <h2>3 Pieces Stacking</h2>
+            <div class="holder" id="holder-3">
+                <div class="ludo-piece red" style="left: 35%; top: 50%; transform: translate(-50%, -50%); z-index: 100;"></div>
+                <div class="ludo-piece green" style="left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 99;"></div>
+                <div class="ludo-piece yellow" style="left: 65%; top: 50%; transform: translate(-50%, -50%); z-index: 98;"></div>
+            </div>
+            <div class="piece-info">
+                <strong>Total Width:</strong> 30%<br>
+                <strong>Start Position:</strong> 35% (50% - 15%)<br>
+                <strong>Step Size:</strong> 15% (30% / 2)<br>
+                <strong>Piece 1:</strong> 35% left, z-index 100<br>
+                <strong>Piece 2:</strong> 50% left, z-index 99<br>
+                <strong>Piece 3:</strong> 65% left, z-index 98
+            </div>
+        </div>
+
+        <div class="visualization-section">
+            <h2>4 Pieces Stacking</h2>
+            <div class="holder" id="holder-4">
+                <div class="ludo-piece red" style="left: 35%; top: 50%; transform: translate(-50%, -50%); z-index: 100;"></div>
+                <div class="ludo-piece green" style="left: 45%; top: 50%; transform: translate(-50%, -50%); z-index: 99;"></div>
+                <div class="ludo-piece yellow" style="left: 55%; top: 50%; transform: translate(-50%, -50%); z-index: 98;"></div>
+                <div class="ludo-piece blue" style="left: 65%; top: 50%; transform: translate(-50%, -50%); z-index: 97;"></div>
+            </div>
+            <div class="piece-info">
+                <strong>Total Width:</strong> 30%<br>
+                <strong>Start Position:</strong> 35% (50% - 15%)<br>
+                <strong>Step Size:</strong> 10% (30% / 3)<br>
+                <strong>Piece 1:</strong> 35% left, z-index 100<br>
+                <strong>Piece 2:</strong> 45% left, z-index 99<br>
+                <strong>Piece 3:</strong> 55% left, z-index 98<br>
+                <strong>Piece 4:</strong> 65% left, z-index 97
+            </div>
+        </div>
+
+        <div class="visualization-section">
+            <h2>Code Implementation</h2>
+            <div class="code-block">
+function updatePiecesInCell(holder) {
+    const pieces = Array.from(holder.querySelectorAll('.ludo-piece'));
+    const pieceCount = pieces.length;
+    
+    if (pieceCount === 0) return;
+    
+    if (pieceCount === 1) {
+        // Single piece stays centered
+        pieces[0].style.left = '50%';
+        pieces[0].style.top = '50%';
+        pieces[0].style.transform = 'translate(-50%, -50%)';
+        pieces[0].style.zIndex = 100;
+    } else {
+        // Multiple pieces: horizontal overlapping distribution
+        const totalWidth = 30; // Total spread width in percentage
+        const startPos = 50 - (totalWidth / 2); // Start from left edge of spread
+        const stepSize = totalWidth / (pieceCount - 1); // Equal spacing between pieces
+        
+        pieces.forEach((piece, index) => {
+            // First piece (index 0) gets highest z-index and leftmost position
+            const leftPos = startPos + (index * stepSize);
+            const zIndex = 100 - index; // Decreasing z-index
+            
+            piece.style.left = `${leftPos}%`;
+            piece.style.top = '50%';
+            piece.style.transform = 'translate(-50%, -50%)';
+            piece.style.zIndex = zIndex;
+        });
+    }
+}
+            </div>
+        </div>
+
+        <div class="visualization-section">
+            <h2>Interactive Demo</h2>
+            <div class="controls">
+                <button onclick="addPiece()">Add Piece</button>
+                <button onclick="removePiece()">Remove Piece</button>
+                <button onclick="resetDemo()">Reset</button>
+            </div>
+            <div class="holder" id="demo-holder">
+                <div class="ludo-piece red" style="left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 100;"></div>
+            </div>
+            <div class="piece-info" id="demo-info">
+                <strong>Pieces:</strong> 1<br>
+                <strong>Positions:</strong> 50% left<br>
+                <strong>Z-Indices:</strong> 100
+            </div>
+        </div>
+
+        <div class="highlight">
+            <h3>Key Observations:</h3>
+            <ul>
+                <li><strong>Arrival Order:</strong> The first piece to arrive always gets the highest z-index and leftmost position</li>
+                <li><strong>Equal Spacing:</strong> Pieces are distributed evenly across the 30% spread width</li>
+                <li><strong>Clickability:</strong> All pieces remain clickable despite overlapping</li>
+                <li><strong>Visual Priority:</strong> First piece is always fully visible, others may be partially hidden</li>
+                <li><strong>Z-Index Pattern:</strong> 100, 99, 98, 97... (decreasing for each additional piece)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let demoPieceCount = 1;
+        const colors = ['red', 'green', 'yellow', 'blue'];
+        
+        function updateDemoHolder() {
+            const holder = document.getElementById('demo-holder');
+            const info = document.getElementById('demo-info');
+            
+            // Clear existing pieces
+            holder.innerHTML = '';
+            
+            if (demoPieceCount === 1) {
+                // Single piece
+                const piece = document.createElement('div');
+                piece.className = 'ludo-piece red';
+                piece.style.left = '50%';
+                piece.style.top = '50%';
+                piece.style.transform = 'translate(-50%, -50%)';
+                piece.style.zIndex = 100;
+                holder.appendChild(piece);
+                
+                info.innerHTML = `<strong>Pieces:</strong> 1<br><strong>Position:</strong> 50% left<br><strong>Z-Index:</strong> 100`;
+            } else {
+                // Multiple pieces
+                const totalWidth = 30;
+                const startPos = 50 - (totalWidth / 2);
+                const stepSize = totalWidth / (demoPieceCount - 1);
+                
+                for (let i = 0; i < demoPieceCount; i++) {
+                    const piece = document.createElement('div');
+                    piece.className = `ludo-piece ${colors[i]}`;
+                    const leftPos = startPos + (i * stepSize);
+                    const zIndex = 100 - i;
+                    
+                    piece.style.left = `${leftPos}%`;
+                    piece.style.top = '50%';
+                    piece.style.transform = 'translate(-50%, -50%)';
+                    piece.style.zIndex = zIndex;
+                    holder.appendChild(piece);
+                }
+                
+                const positions = Array.from({length: demoPieceCount}, (_, i) => startPos + (i * stepSize));
+                const zIndices = Array.from({length: demoPieceCount}, (_, i) => 100 - i);
+                
+                info.innerHTML = `<strong>Pieces:</strong> ${demoPieceCount}<br><strong>Positions:</strong> ${positions.map(p => p.toFixed(0) + '%').join(', ')}<br><strong>Z-Indices:</strong> ${zIndices.join(', ')}`;
+            }
+        }
+        
+        function addPiece() {
+            if (demoPieceCount < 4) {
+                demoPieceCount++;
+                updateDemoHolder();
+            }
+        }
+        
+        function removePiece() {
+            if (demoPieceCount > 1) {
+                demoPieceCount--;
+                updateDemoHolder();
+            }
+        }
+        
+        function resetDemo() {
+            demoPieceCount = 1;
+            updateDemoHolder();
+        }
+        
+        // Initialize demo
+        updateDemoHolder();
+    </script>
+</body>
+</html> 

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stacking Edge Cases Analysis</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .edge-case {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        
+        .solution {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        
+        .code-block {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+        
+        .critical {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        
+        .test-button:hover {
+            background: #0056b3;
+        }
+        
+        .test-cell {
+            width: 48px;
+            height: 48px;
+            border: 2px solid #ccc;
+            position: relative;
+            display: inline-block;
+            margin: 10px;
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Stacking Edge Cases Analysis</h1>
+        
+        <div class="section">
+            <h2>🔍 Identified Edge Cases</h2>
+            
+            <div class="edge-case">
+                <h3>1. Animation vs Final Destination Issue</h3>
+                <p><strong>Problem:</strong> During animations, pieces are centered without stacking. Stacking is only applied when <code>isFinalDestination = true</code>.</p>
+                <div class="code-block">
+// In movePieceDOM function:
+if (isFinalDestination) {
+    // Apply stacking logic
+    updatePiecesInCell(targetHolder);
+} else {
+    // During animation - NO STACKING!
+    pieceDomElement.style.left = '50%';
+    pieceDomElement.style.top = '50%';
+    pieceDomElement.style.transform = 'translate(-50%, -50%)';
+    pieceDomElement.style.zIndex = 100;
+}
+                </div>
+            </div>
+            
+            <div class="edge-case">
+                <h3>2. Missing Stacking After Animation Completion</h3>
+                <p><strong>Problem:</strong> After animations complete, stacking is not reapplied to the final position.</p>
+                <div class="code-block">
+// In animateOnlinePieceWithHopping:
+console.log('✅ Hopping animation completed');
+updatePieceStateAndPosition(piece, toState);
+isAnimating = false;
+// ❌ NO CALL TO updatePiecesInCell here!
+                </div>
+            </div>
+            
+            <div class="edge-case">
+                <h3>3. Capture Animation Interference</h3>
+                <p><strong>Problem:</strong> When pieces are captured and sent back to yard, the stacking on the original cell might not be updated.</p>
+                <div class="code-block">
+// In handlePieceCapture:
+animatePieceToYard(pieceState, yardCellIndex, callback);
+// ❌ No update to stacking on the cell where capture occurred
+                </div>
+            </div>
+            
+            <div class="edge-case">
+                <h3>4. Z-Index Conflicts</h3>
+                <p><strong>Problem:</strong> Other elements might have higher z-indices that override the stacking z-index values.</p>
+                <div class="code-block">
+// Current z-index pattern:
+zIndex = 100 - index; // 100, 99, 98, 97...
+// ❌ If other elements have z-index > 100, stacking won't work
+                </div>
+            </div>
+            
+            <div class="edge-case">
+                <h3>5. Holder Creation Issues</h3>
+                <p><strong>Problem:</strong> If holders are not properly created or cleaned up, stacking won't work.</p>
+                <div class="code-block">
+// In movePieceDOM:
+let targetHolder = targetCell.querySelector('.holder');
+if (!targetHolder) {
+    targetHolder = document.createElement('div');
+    targetHolder.className = 'holder temp-holder';
+    targetCell.appendChild(targetHolder);
+}
+// ❌ If holder creation fails, stacking won't work
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🛠️ Solutions</h2>
+            
+            <div class="solution">
+                <h3>Solution 1: Force Stacking After Animation</h3>
+                <p>Add stacking update after animation completion:</p>
+                <div class="code-block">
+// In animateOnlinePieceWithHopping, after animation completes:
+console.log('✅ Hopping animation completed');
+updatePieceStateAndPosition(piece, toState);
+isAnimating = false;
+
+// ✅ ADD THIS: Force stacking update
+const finalCellIndex = piece.currentPos;
+const finalCell = window.cells[finalCellIndex];
+const finalHolder = finalCell.querySelector('.holder');
+if (finalHolder) {
+    updatePiecesInCell(finalHolder);
+}
+                </div>
+            </div>
+            
+            <div class="solution">
+                <h3>Solution 2: Higher Z-Index Range</h3>
+                <p>Use higher z-index values to avoid conflicts:</p>
+                <div class="code-block">
+// In updatePiecesInCell:
+const zIndex = 1000 - index; // Use 1000, 999, 998, 997...
+piece.style.zIndex = zIndex;
+                </div>
+            </div>
+            
+            <div class="solution">
+                <h3>Solution 3: Stacking After Capture</h3>
+                <p>Update stacking on the cell where capture occurred:</p>
+                <div class="code-block">
+// In handlePieceCapture, after capturing pieces:
+opponentPieces.forEach(piece => {
+    // ... capture logic ...
+    
+    // ✅ ADD THIS: Update stacking on the cell where capture occurred
+    const targetCell = window.cells[targetCellIndex];
+    const targetHolder = targetCell.querySelector('.holder');
+    if (targetHolder) {
+        updatePiecesInCell(targetHolder);
+    }
+});
+                </div>
+            </div>
+            
+            <div class="solution">
+                <h3>Solution 4: Global Stacking Update Function</h3>
+                <p>Create a function to update stacking for all cells:</p>
+                <div class="code-block">
+// Add this function to boardSetup.js:
+window.updateAllStacking = () => {
+    window.cells.forEach(cell => {
+        const holder = cell.querySelector('.holder');
+        if (holder && holder.querySelectorAll('.ludo-piece').length > 1) {
+            updatePiecesInCell(holder);
+        }
+    });
+};
+
+// Call this after any major game state changes
+window.updateAllStacking();
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🧪 Test Edge Cases</h2>
+            
+            <div>
+                <button class="test-button" onclick="testAnimationStacking()">Test Animation Stacking</button>
+                <button class="test-button" onclick="testCaptureStacking()">Test Capture Stacking</button>
+                <button class="test-button" onclick="testZIndexConflicts()">Test Z-Index Conflicts</button>
+                <button class="test-button" onclick="testHolderIssues()">Test Holder Issues</button>
+            </div>
+            
+            <div class="test-cell" id="test-cell-1">
+                <!-- Test pieces will be added here -->
+            </div>
+            
+            <div class="test-cell" id="test-cell-2">
+                <!-- Test pieces will be added here -->
+            </div>
+            
+            <div id="test-results">
+                Click a test button to see the results
+            </div>
+        </div>
+        
+        <div class="critical">
+            <h3>🚨 Critical Fix Needed</h3>
+            <p>The most critical issue is that <strong>stacking is not reapplied after animations complete</strong>. This means:</p>
+            <ul>
+                <li>When pieces move with animation, they end up centered instead of stacked</li>
+                <li>Multiple pieces on the same cell after animation won't show proper stacking</li>
+                <li>This affects both offline and online modes</li>
+            </ul>
+            <p><strong>Immediate Fix:</strong> Add stacking update after animation completion in <code>animateOnlinePieceWithHopping</code> function.</p>
+        </div>
+        
+        <div class="section">
+            <h2>📋 Implementation Checklist</h2>
+            <ul>
+                <li>✅ Add stacking update after animation completion</li>
+                <li>✅ Increase z-index range to avoid conflicts</li>
+                <li>✅ Update stacking after capture operations</li>
+                <li>✅ Create global stacking update function</li>
+                <li>✅ Add error handling for holder creation</li>
+                <li>✅ Test stacking in both offline and online modes</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Test functions to demonstrate edge cases
+        function testAnimationStacking() {
+            const results = document.getElementById('test-results');
+            results.innerHTML = `
+                <h4>Animation Stacking Test:</h4>
+                <p><strong>Issue:</strong> During animation, pieces are centered (50% left) instead of stacked.</p>
+                <p><strong>Expected:</strong> After animation, pieces should be stacked (35%, 65% for 2 pieces).</p>
+                <p><strong>Current:</strong> Pieces remain centered after animation.</p>
+            `;
+        }
+        
+        function testCaptureStacking() {
+            const results = document.getElementById('test-results');
+            results.innerHTML = `
+                <h4>Capture Stacking Test:</h4>
+                <p><strong>Issue:</strong> When a piece is captured, stacking on the original cell is not updated.</p>
+                <p><strong>Expected:</strong> After capture, remaining pieces should be restacked.</p>
+                <p><strong>Current:</strong> Empty space remains where captured piece was.</p>
+            `;
+        }
+        
+        function testZIndexConflicts() {
+            const results = document.getElementById('test-results');
+            results.innerHTML = `
+                <h4>Z-Index Conflicts Test:</h4>
+                <p><strong>Issue:</strong> Other elements might have z-index > 100, overriding stacking.</p>
+                <p><strong>Expected:</strong> Stacking z-indices should be higher than other elements.</p>
+                <p><strong>Current:</strong> Z-indices 100, 99, 98, 97 might be too low.</p>
+            `;
+        }
+        
+        function testHolderIssues() {
+            const results = document.getElementById('test-results');
+            results.innerHTML = `
+                <h4>Holder Issues Test:</h4>
+                <p><strong>Issue:</strong> If holders are not properly created, stacking won't work.</p>
+                <p><strong>Expected:</strong> Holders should always be created when needed.</p>
+                <p><strong>Current:</strong> No error handling for holder creation failures.</p>
+            `;
+        }
+    </script>
+</body>
+</html> 

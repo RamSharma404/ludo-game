@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>3D Rolling Dice</title>
+    <link rel="stylesheet" href="dice.css">
+    <style>
+        body {
+            background: transparent;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            width: 50px;
+            height: 50px;
+            margin: 5px auto;
+            perspective: 300px;
+            overflow: visible;
+        }
+
+        #cube {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1.5s ease-out;
+            transform-origin: center center;
+        }
+
+        #cube .face {
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.2);
+            backface-visibility: hidden;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            background: #002b80;
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .front .dot,
+        .left .dot {
+            background: red;
+        }
+
+        .face.front  { transform: translateZ(25px); }
+        .face.back   { transform: rotateY(180deg) translateZ(25px); }
+        .face.right  { transform: rotateY(90deg) translateZ(25px); }
+        .face.left   { transform: rotateY(-90deg) translateZ(25px); }
+        .face.top    { transform: rotateX(90deg) translateZ(25px); }
+        .face.bottom { transform: rotateX(-90deg) translateZ(25px); }
+
+        .front .dot1  { top: 19px; left: 19px; }
+
+        .back .dot1   { top: 9px; left: 9px; }
+        .back .dot2   { top: 29px; left: 29px; }
+
+        .right .dot1  { top: 9px; left: 9px; }
+        .right .dot2  { top: 19px; left: 19px; }
+        .right .dot3  { top: 29px; left: 29px; }
+
+        .left .dot1   { top: 9px; left: 9px; }
+        .left .dot2   { top: 9px; left: 29px; }
+        .left .dot3   { top: 29px; left: 9px; }
+        .left .dot4   { top: 29px; left: 29px; }
+
+        .top .dot1    { top: 9px; left: 9px; }
+        .top .dot2    { top: 9px; left: 29px; }
+        .top .dot3    { top: 19px; left: 19px; }
+        .top .dot4    { top: 29px; left: 9px; }
+        .top .dot5    { top: 29px; left: 29px; }
+
+        .bottom .dot1 { top: 9px; left: 9px; }
+        .bottom .dot2 { top: 9px; left: 19px; }
+        .bottom .dot3 { top: 9px; left: 29px; }
+        .bottom .dot4 { top: 29px; left: 9px; }
+        .bottom .dot5 { top: 29px; left: 19px; }
+        .bottom .dot6 { top: 29px; left: 29px; }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+
+        .bounce {
+            animation: bounce 0.25s ease;
+        }
+
+        #cube:hover {
+            cursor: pointer;
+        }
+
+        #rolled-value {
+            font-size: 18px;
+            color: black;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="cube">
+            <div class="face front">   <span class="dot dot1"></span> </div>
+            <div class="face back">   <span class="dot dot1"></span> <span class="dot dot2"></span> </div>
+            <div class="face right">   <span class="dot dot1"></span> <span class="dot dot2"></span> <span class="dot dot3"></span> </div>
+            <div class="face left">   <span class="dot dot1"></span> <span class="dot dot2"></span> <span class="dot dot3"></span> <span class="dot dot4"></span> </div>
+            <div class="face top">     <span class="dot dot1"></span> <span class="dot dot2"></span> <span class="dot dot3"></span> <span class="dot dot4"></span> <span class="dot dot5"></span> </div>
+            <div class="face bottom"> <span class="dot dot1"></span> <span class="dot dot2"></span> <span class="dot dot3"></span> <span class="dot dot4"></span> <span class="dot dot5"></span> <span class="dot dot6"></span> </div>
+        </div>
+    </div>
+    <p id="rolled-value">Rolled: -</p>
+
+    <script>
+        const cube = document.getElementById('cube');
+        const rolledValueDisplay = document.getElementById("rolled-value");
+
+        const faceOrientations = {
+            1: { x: 0, y: 0 },
+            2: { x: 0, y: 180 },
+            3: { x: 0, y: -90 },
+            4: { x: 0, y: 90 },
+            5: { x: -90, y: 0 },
+            6: { x: 90, y: 0 }
+        };
+
+        const faceClassMap = {
+            1: 'front',
+            2: 'back',
+            3: 'right',
+            4: 'left',
+            5: 'top',
+            6: 'bottom'
+        };
+
+        // Add debugging to check if faceOrientations is properly defined
+        console.log("🎲 Face orientations loaded:", faceOrientations);
+        console.log("🎲 Face class map loaded:", faceClassMap);
+
+        let currentAbsRotationX = 0;
+        let currentAbsRotationY = 0;
+        let isDiceEnabled = false;
+        
+        // Ensure 3D context is properly initialized
+        cube.style.transformStyle = 'preserve-3d';
+        cube.style.perspective = '1000px';
+
+        /**
+         * Enables or disables the dice for interaction.
+         * @param {boolean} enabled - True to enable, false to disable.
+         * @param {boolean} [keepVisible=false] - If false, dims the dice when disabled. If true, keeps full opacity.
+         */
+        window.setDiceEnabled = (enabled, keepVisible = false) => {
+            console.log(`🎲 DICE setDiceEnabled called: enabled=${enabled}, keepVisible=${keepVisible}`);
+            
+            // Prevent re-enabling while a roll is in progress
+            if (enabled && cube.style.pointerEvents === 'none') {
+                console.log(`🎲 DICE: Preventing re-enable while roll in progress`);
+                return;
+            }
+            
+            isDiceEnabled = enabled;
+            if (enabled) {
+                cube.style.cursor = 'pointer';
+                cube.style.opacity = '1';
+                cube.onclick = rollDice; // Enable clicking
+                console.log(`🎲 DICE ENABLED - should be clickable now!`);
+            } else {
+                cube.style.cursor = 'not-allowed';
+                // If keepVisible is true, maintain full opacity. Otherwise, dim it.
+                cube.style.opacity = keepVisible ? '1' : '0.5';
+                cube.onclick = null;
+                console.log(`🎲 DICE DISABLED - not clickable`);
+            }
+        };
+        
+        // Keep for debugging if needed
+        window.forceEnableDice = () => {
+            console.log('🧪 FORCE ENABLING DICE FOR TESTING');
+            window.setDiceEnabled(true);
+        };
+        
+
+
+        /**
+         * Simulates a dice roll, animates the cube, and sends the result to the parent window.
+         * @param {number|Event} [forcedNumberOrEvent] - If provided, use this number instead of generating random. If it's an Event, treat as user click.
+         */
+        function rollDice(forcedNumberOrEvent = null) {
+            console.log(`🎲 DICE rollDice called: enabled=${isDiceEnabled}, forcedNumber=${forcedNumberOrEvent}`);
+            
+            // Check if this is a forced number from server (should always animate)
+            const isForcedNumber = typeof forcedNumberOrEvent === 'number';
+            
+            // Prevent multiple simultaneous rolls by checking if animation is in progress
+            if (cube.style.pointerEvents === 'none' && !isForcedNumber) {
+                console.log("🚫 Dice roll already in progress - blocking duplicate roll");
+                return;
+            }
+            
+            if (!isDiceEnabled && !isForcedNumber) {
+                console.log("🚫 Dice is currently disabled - blocking user roll");
+                return; // Only prevent user clicks when disabled, not server-forced animations
+            }
+
+            // Check if the parameter is an event object (from user click) or a forced number
+            let forcedNumber = null;
+            let isUserClick = false;
+            
+            if (forcedNumberOrEvent !== null) {
+                if (typeof forcedNumberOrEvent === 'object' && forcedNumberOrEvent.type) {
+                    isUserClick = true;
+                    forcedNumber = null; // User click - generate random for animation
+                } else if (typeof forcedNumberOrEvent === 'number') {
+                    forcedNumber = forcedNumberOrEvent;
+                }
+            } else {
+                isUserClick = true; // Called without params = user click
+            }
+
+            // Always define rolledNumber before using it
+            let rolledNumber = forcedNumber !== null ? forcedNumber : (Math.floor(Math.random() * 6) + 1);
+
+            // Disable pointer events immediately to prevent multiple clicks during animation
+            cube.style.pointerEvents = 'none';
+
+            // Send click event to parent for online mode API call
+            if (isUserClick) {
+                // Send the rolled number to parent so server can use it
+                console.log(`🎲 [Dice ${window.diceId || 'unknown'}] Sending dice click message for color: ${window.diceColor || 'unknown'}`);
+                window.parent.postMessage({ 
+                    diceClicked: true, 
+                    rolledNumber: rolledNumber,
+                    diceColor: window.diceColor,
+                    diceId: window.diceId
+                }, '*');
+            }
+
+            // Add debugging to see what number was generated
+            console.log("🎲 Generated dice number:", rolledNumber, "Type:", typeof rolledNumber);
+            
+            // Ensure rolledNumber is a valid integer between 1 and 6
+            rolledNumber = Math.floor(rolledNumber);
+            if (rolledNumber < 1 || rolledNumber > 6) {
+                console.error("🎲 Invalid dice number generated:", rolledNumber, "Using fallback value 1");
+                rolledNumber = 1;
+            }
+            
+            rolledValueDisplay.textContent = "Rolled: " + rolledNumber;
+
+            const targetOrientation = faceOrientations[rolledNumber];
+            
+            // Add debugging to see if targetOrientation was found
+            console.log("🎲 Target orientation for number", rolledNumber, ":", targetOrientation);
+
+            if (!targetOrientation) {
+                console.error("🎲 Invalid rolled number:", rolledNumber, "Available orientations:", Object.keys(faceOrientations));
+                cube.style.pointerEvents = 'auto'; // Re-enable in case of error
+                return;
+            }
+
+            // CONSISTENT 3D ANIMATION: Always use the same spin amounts for predictable animation
+            const minSpins = 2;
+            const maxSpins = 2; // Reduced from 3 to 2 for slower animation
+
+            const numSpinsX = 2; // Reduced from 3 to 2 spins in X direction
+            const numSpinsY = 2; // Reduced from 3 to 2 spins in Y direction
+
+            const directionX = 1; // Always positive direction for consistency
+            const directionY = 1; // Always positive direction for consistency
+
+            const currentEffectiveX = currentAbsRotationX % 360;
+            const currentEffectiveY = currentAbsRotationY % 360;
+
+            let diffX = targetOrientation.x - currentEffectiveX;
+            let diffY = targetOrientation.y - currentEffectiveY;
+
+            // Normalize diff to be within -180 to 180 degrees for shortest path
+            if (diffX > 180) diffX -= 360;
+            if (diffX < -180) diffX += 360;
+            if (diffY > 180) diffY -= 360;
+            if (diffY < -180) diffY += 360;
+
+            const spinAmountX = numSpinsX * 360 * directionX;
+            const spinAmountY = numSpinsY * 360 * directionY;
+
+            const finalRotationX = currentAbsRotationX + diffX + spinAmountX;
+            const finalRotationY = currentAbsRotationY + diffY + spinAmountY;
+
+            currentAbsRotationX = finalRotationX;
+            currentAbsRotationY = finalRotationY;
+
+            // ENSURE 3D TRANSFORMATION: Always include translateZ for proper 3D effect
+            cube.style.transform = `translateZ(0) rotateX(${currentAbsRotationX}deg) rotateY(${currentAbsRotationY}deg)`;
+
+            console.log("--- New Roll ---");
+            console.log("Rolled number:", rolledNumber);
+
+            /**
+             * Handles the end of the CSS transition for the dice roll animation.
+             */
+            const handleTransitionEnd = () => {
+                cube.removeEventListener('transitionend', handleTransitionEnd);
+
+                // Remove bounce class from all dots, then re-add to current face's dots
+                document.querySelectorAll('.dot').forEach(dot => dot.classList.remove('bounce'));
+
+                const rolledFaceClassName = faceClassMap[rolledNumber];
+                if (rolledFaceClassName) {
+                    const dots = cube.querySelector(`.${rolledFaceClassName}`).querySelectorAll('.dot');
+                    dots.forEach(dot => {
+                        dot.classList.remove('bounce');
+                        void dot.offsetWidth; // Trigger reflow to restart animation
+                        dot.classList.add('bounce');
+                    });
+                }
+
+                // Send the rolled number back to the parent window
+                window.parent.postMessage({ rolledNumber: rolledNumber }, '*');
+                cube.style.pointerEvents = 'auto'; // Re-enable pointer events after animation
+            };
+
+            cube.addEventListener('transitionend', handleTransitionEnd);
+        }
+
+        /**
+         * Animates the dice to show a specific number (called from parent)
+         * @param {number} number - The number to show (1-6)
+         */
+        window.showDiceNumber = (number) => {
+            console.log(`🎲 [Dice ${window.diceId}] showDiceNumber called with number: ${number}`);
+            if (number < 1 || number > 6) {
+                console.error(`🎲 [Dice ${window.diceId}] Invalid dice number:`, number);
+                return;
+            }
+            console.log(`🎲 [Dice ${window.diceId}] Calling rollDice(${number}) for animation`);
+            rollDice(number); // Use forced number instead of random
+        };
+
+        // Initial setup for the dice cube's transform and enabled state
+        cube.style.transform = `translateZ(0) rotateX(${currentAbsRotationX}deg) rotateY(${currentAbsRotationY}deg)`;
+        cube.style.cursor = 'pointer'; // Default enabled
+        cube.style.opacity = '1'; // Default enabled
+        isDiceEnabled = true; // Start enabled by default
+        
+        // Force initial render to show dice face 1
+        setTimeout(() => {
+            cube.style.transform = `translateZ(0) rotateX(0deg) rotateY(0deg)`;
+        }, 100);
+        
+        // REMOVED: Backup click handler was causing duplicate dice rolls
+        // The primary onclick handler is sufficient
+
+        // Send a message to the parent window indicating this dice iframe is ready
+        // This is crucial for the new handshake mechanism
+        // We'll let the parent identify which dice this is by sending a unique identifier
+        window.parent.postMessage({ diceReady: true }, '*');
+        
+        // Add a unique identifier to help with debugging
+        const diceId = Math.random().toString(36).substr(2, 9);
+        window.diceId = diceId;
+        console.log(`🎲 Dice iframe initialized with ID: ${diceId}`);
+        
+        // Try to identify which color this dice is by looking at the parent's data attributes
+        try {
+            // Get the iframe element from the parent window
+            const iframes = window.parent.document.querySelectorAll('.dice-frame');
+            const thisIframe = Array.from(iframes).find(iframe => iframe.contentWindow === window);
+            if (thisIframe) {
+                const diceColor = thisIframe.dataset.playerColor;
+                console.log(`🎲 [Dice ${diceId}] Identified as ${diceColor} dice`);
+                window.diceColor = diceColor;
+            } else {
+                console.log(`🎲 [Dice ${diceId}] Could not identify dice color`);
+            }
+        } catch (e) {
+            console.log(`🎲 [Dice ${diceId}] Error identifying dice color:`, e);
+        }
+    </script>
+</body>
+</html>
